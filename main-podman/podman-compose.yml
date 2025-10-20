@@ -1,0 +1,76 @@
+version: "3.8"
+
+services:
+  mysql-server-main:
+    container_name: mysql8-server-main
+    image: docker.io/library/mysql:8.0.36
+    command:
+      - --sort_buffer_size=134217728
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_USER: user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "33067:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql:Z
+    restart: unless-stopped
+    networks:
+      - database-mysql
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 1G
+
+  postgres-server-main:
+    container_name: postgres-server-main
+    image: docker.io/library/postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data:Z
+    networks:
+      - database-postgres
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 1G
+
+  redis-main:
+    container_name: redis-main
+    image: docker.io/library/redis:latest
+    command: >
+      redis-server
+      --appendonly yes
+      --replica-read-only no
+      --requirepass ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:6377:6379"
+    volumes:
+      - redis-data:/data:Z
+    restart: unless-stopped
+    networks:
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+networks:
+  database-mysql:
+    driver: bridge
+  database-postgres:
+    driver: bridge
+  redis:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  postgres-data:
+  redis-data:
